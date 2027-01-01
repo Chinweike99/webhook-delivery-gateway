@@ -1,0 +1,125 @@
+services:
+  # ==========================================
+  # 1. POSTGRESQL (Control Plane DB)
+  # ==========================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: webhook-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # ==========================================
+  # 2. MONGODB (Data Plane DB)
+  # ==========================================
+  mongodb:
+    image: mongo:7.0
+    container_name: webhook-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  # ==========================================
+  # 3. REGISTRY SERVICE (Rust + Postgres)
+  # ==========================================
+  registry-service:
+    build:
+      context: ./services/registry-service
+      dockerfile: Dockerfile
+    image: registry-service:local
+    container_name: webhook-registry
+    restart: unless-stopped
+    environment:
+      PORT: ${REGISTRY_PORT}
+      # Docker DNS resolves 'postgres' automatically on backend_net
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gateway_net
+      - backend_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # ==========================================
+  # 4. DELIVERY SERVICE (Rust + MongoDB)
+  # ==========================================
+  delivery-service:
+    build:
+      context: ./services/delivery-service
+      dockerfile: Dockerfile
+    image: delivery-service:local
+    # Note: No container_name here so we can scale this service to multiple replicas in Phase 4!
+    restart: unless-stopped
+    environment:
+      PORT: ${DELIVERY_PORT}
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
+      REGISTRY_URL: http://registry-service:${REGISTRY_PORT}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      registry-service:
+        condition: service_healthy
+    networks:
+      - gateway_net
+      - backend_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+# ==========================================
+# ISOLATED NETWORKS & VOLUMES
+# ==========================================
+networks:
+  gateway_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  mongo_data:

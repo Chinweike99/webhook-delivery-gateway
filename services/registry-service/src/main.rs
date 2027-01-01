@@ -30,6 +30,7 @@ struct WebhookEndpoint {
     max_retries: i32,
 }
 
+#[tokio::main]
 async fn main() {
     tracing_subscriber::fmt::init();
 
@@ -40,7 +41,7 @@ async fn main() {
         .max_connections(5)
         .connect(&db_url)
         .await
-        .expect("Failed to connect to Postgres")
+        .expect("Failed to connect to Postgres");
 
     sqlx::query(
         r#"
@@ -59,7 +60,7 @@ async fn main() {
     let state = AppState { db: pool };
 
     let app = Router::new()
-        .route("health", get(health_check))
+        .route("/health", get(health_check))
         .route("/endpoints", post(create_endpoint).get(list_endpoints))
         .route("/endpoints/:id", get(get_endpoint))
         .with_state(state);
@@ -67,18 +68,18 @@ async fn main() {
     let addr = format!("0.0.0.0:{}", port);
     tracing::info!("Registry Service listening on {}", addr);
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-    axum::serve(Listener, app).await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }
 
 async fn health_check(State(state): State<AppState>) -> StatusCode {
     match sqlx::query("SELECT 1").execute(&state.db).await {
-        ok(_) => StatusCode::Ok,
-        Err(_) => StatusCode::SERVICE_UNAVAILABE,
+        Ok(_) => StatusCode::OK,
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
 
 
-async fun create_endpoint(
+async fn create_endpoint(
     State(state): State<AppState>,
     Json(payload): Json<CreateEndpoint>,
 ) -> Result<(StatusCode, Json<WebhookEndpoint>), StatusCode> {
@@ -94,9 +95,9 @@ async fun create_endpoint(
     .bind(retries)
     .fetch_one(&state.db)
     .await
-    .mapp_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    OK((StatusCode::CREATED, Json(record)))
+    Ok((StatusCode::CREATED, Json(record)))
 }
 
 
@@ -112,7 +113,7 @@ async fn list_endpoints(State(state): State<AppState>) -> Result<Json<Vec<Webhoo
 async fn get_endpoint(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<Json<WebhookEndpoint>, StatusCOde> {
+) -> Result<Json<WebhookEndpoint>, StatusCode> {
     let record = sqlx::query_as::<_, WebhookEndpoint>("SELECT * FROM endpoints WHERE id = $1")
         .bind(id)
         .fetch_optional(&state.db)

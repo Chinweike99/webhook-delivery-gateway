@@ -71,7 +71,7 @@ async fn main() {
     let app = Router::new()
         .route("/health", get(health_check))
         .route("/events", post(ingest_event))
-        .with_state(state);
+        .with_state(state.clone());
 
     let addr = format!("0.0.0.0:{}", port);
     tracing::info!("Delivery Service ({}) listening on {}", state.instance_id, addr);

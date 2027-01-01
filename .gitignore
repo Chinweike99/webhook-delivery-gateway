@@ -1,0 +1,8 @@
+.env
+target/
+.terraform/
+*.tfstate*
+.env
+target/
+.env
+target/
