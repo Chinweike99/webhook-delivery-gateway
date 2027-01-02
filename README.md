@@ -85,7 +85,8 @@ docker compose ps
 
 ### 1. Container Health & Network Isolation (`docker compose ps`)
 <!-- Replace with your screenshot showing all 6 containers healthy -->
-![Container Health Status](docs/screenshots/docker-compose-ps.png)
+<img width="971" height="842" alt="image" src="https://github.com/user-attachments/assets/7ae3aa6f-909c-43b8-a2db-f7a48a4360d8" />
+
 
 ### 2. CI/CD Pipeline & Trivy Vulnerability Scan (GitHub Actions)
 <!-- Replace with your screenshot showing passing GitHub Actions matrix & Trivy scan -->
