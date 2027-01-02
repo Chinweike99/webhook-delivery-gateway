@@ -84,18 +84,16 @@ docker compose ps
 ## Deployment & Proof of Work (Screenshots)
 
 ### 1. Container Health & Network Isolation (`docker compose ps`)
-<!-- Replace with your screenshot showing all 6 containers healthy -->
 <img width="971" height="842" alt="image" src="https://github.com/user-attachments/assets/7ae3aa6f-909c-43b8-a2db-f7a48a4360d8" />
 
 
 ### 2. CI/CD Pipeline & Trivy Vulnerability Scan (GitHub Actions)
-<!-- Replace with your screenshot showing passing GitHub Actions matrix & Trivy scan -->
-![GitHub Actions CI/CD](docs/screenshots/github-actions-trivy.png)
+<img width="1471" height="953" alt="image" src="https://github.com/user-attachments/assets/6025c2e2-88d5-4bf9-ab2f-e3e932e10dd8" />
+<img width="1827" height="860" alt="image" src="https://github.com/user-attachments/assets/230f216c-00a0-4364-8dae-05561ddd0af5" />
 
-### 3. Nginx Load Balancing Across Replicas (Postman)
-<!-- Replace with Postman screenshots showing handled_by_container alternating between replicas -->
-![Postman Load Balancing](docs/screenshots/postman-load-balancing.png)
+
+### 3. Nginx Load Balancing Across Replicas
+<img width="1287" height="348" alt="image" src="https://github.com/user-attachments/assets/0fd8611a-ecad-45e4-a38a-f01bb86ab9fc" />
+
 
 ### 4. Retry Engine Handling Downstream Failure (Postman)
-<!-- Replace with Postman screenshot showing status: FAILED after max retry attempts -->
-![Postman Retry Policy](docs/screenshots/postman-retry-engine.png)
