@@ -6,3 +6,6 @@ target/
 target/
 .env
 target/
+infra/.terraform/
+infra/*.tfstate*
+infra/*.tfvars
