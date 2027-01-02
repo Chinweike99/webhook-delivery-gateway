@@ -15,7 +15,7 @@ services:
     networks:
       - gateway_net
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0"]
       interval: 10s
       timeout: 3s
       retries: 3
